@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<title>Tính lương làm thêm</title>
+<style>
+  :root {
+    --bg: #f4f6f5;
+    --card: #ffffff;
+    --text: #1d2523;
+    --muted: #63706c;
+    --line: #dde3e1;
+    --accent: #2f6f5e;
+    --accent-soft: #e3f0ec;
+    --night: #4b3f8f;
+    --night-soft: #ece9fa;
+    --danger: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121615;
+      --card: #1b211f;
+      --text: #e7ecea;
+      --muted: #9aa7a3;
+      --line: #2c3532;
+      --accent: #6cc3a8;
+      --accent-soft: #1f3a32;
+      --night: #b3a8f0;
+      --night-soft: #2a2645;
+      --danger: #f2b8b5;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 4px 0 16px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
+  .field { margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem; /* >=16px để iPhone không tự phóng to */
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 48px;
+    appearance: none;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .preview {
+    background: var(--accent-soft);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: .95rem;
+    margin-bottom: 12px;
+    min-height: 44px;
+  }
+  .preview.error { background: transparent; color: var(--danger); border: 1px dashed var(--danger); }
+  button {
+    font: inherit;
+    border: 0;
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    cursor: pointer;
+  }
+  .primary { width: 100%; background: var(--accent); color: var(--card); font-weight: 600; }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat .k { font-size: .85rem; color: var(--muted); }
+  .stat .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .s { font-size: .85rem; color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  li:first-child { border-top: 0; }
+  .info { flex: 1; min-width: 0; }
+  .info .d { font-weight: 600; }
+  .info .t { font-size: .9rem; color: var(--muted); }
+  .pay { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .badge {
+    display: inline-block; font-size: .75rem; font-weight: 600;
+    padding: 1px 8px; border-radius: 999px; margin-left: 6px;
+    background: var(--night-soft); color: var(--night);
+  }
+  .del {
+    width: 44px; min-height: 44px; padding: 0;
+    background: transparent; color: var(--muted); font-size: 1.3rem;
+  }
+  .empty { color: var(--muted); text-align: center; padding: 12px 0; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .list-head h2 { margin: 0; }
+  .list-head .ghost { min-height: 40px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tính lương làm thêm</h1>
+
+  <section class="card" aria-labelledby="form-title">
+    <h2 id="form-title">Thêm ca làm</h2>
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="date">Ngày làm</label>
+        <input id="date" type="date" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="start">Giờ bắt đầu</label>
+          <input id="start" type="time" required>
+        </div>
+        <div class="field">
+          <label for="end">Giờ kết thúc</label>
+          <input id="end" type="time" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="wage">Lương theo giờ (won)</label>
+        <input id="wage" type="text" inputmode="numeric" placeholder="Ví dụ: 10,320" autocomplete="off">
+      </div>
+      <div id="preview" class="preview" aria-live="polite">Nhập giờ bắt đầu, giờ kết thúc và lương theo giờ.</div>
+      <button id="add" class="primary" type="submit" disabled>Thêm ca</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="total-title">
+    <h2 id="total-title">Tổng cộng</h2>
+    <div class="totals">
+      <div class="stat">
+        <div class="k">Tổng giờ</div>
+        <div class="v" id="totalHours">0 giờ</div>
+        <div class="s" id="totalHoursDec">0 giờ</div>
+      </div>
+      <div class="stat">
+        <div class="k">Tổng lương</div>
+        <div class="v" id="totalPay">0 ₩</div>
+        <div class="s" id="shiftCount">0 ca</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="list-title">
+    <div class="list-head">
+      <h2 id="list-title">Danh sách ca</h2>
+      <button id="clear" class="ghost" type="button" hidden>Xóa tất cả</button>
+    </div>
+    <ul id="list"></ul>
+    <p id="empty" class="empty">Chưa có ca nào.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  const STORE_KEY = 'tinh-luong-v1';
+  const $ = (id) => document.getElementById(id);
+  const form = $('form'), dateEl = $('date'), startEl = $('start'), endEl = $('end'),
+        wageEl = $('wage'), preview = $('preview'), addBtn = $('add');
+
+  // ---- Lưu trữ (bọc try/catch vì có thể bị chặn ở chế độ ẩn danh) ----
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (data && Array.isArray(data.shifts)) return data;
+    } catch (e) {}
+    return { shifts: [], wage: '' };
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  const state = load();
+
+  // ---- Tiện ích ----
+  const toMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+  const fmtWon = (n) => Math.round(n).toLocaleString('ko-KR') + ' ₩';
+  const parseWage = (s) => Number(String(s).replace(/[^\d]/g, '')) || 0;
+  function fmtDuration(min) {
+    const h = Math.floor(min / 60), m = min % 60;
+    if (h && m) return h + ' giờ ' + m + ' phút';
+    if (h) return h + ' giờ';
+    return m + ' phút';
+  }
+  const fmtDecimal = (min) => (min / 60).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' giờ';
+  function fmtDate(iso) {
+    const [y, mo, d] = iso.split('-').map(Number);
+    const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(y, mo - 1, d).getDay()];
+    return wd + ', ' + String(d).padStart(2, '0') + '/' + String(mo).padStart(2, '0') + '/' + y;
+  }
+  function nextDay(iso) {
+    const [y, mo, d] = iso.split('-').map(Number);
+    const t = new Date(y, mo - 1, d + 1);
+    return String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0');
+  }
+
+  // Tính số phút làm. Nếu giờ kết thúc <= giờ bắt đầu => ca qua đêm, cộng thêm 24 giờ.
+  function calc(start, end) {
+    const s = toMin(start), e = toMin(end);
+    if (s === e) return null; // không xác định được (0 giờ hoặc 24 giờ)
+    const overnight = e < s;
+    return { minutes: (overnight ? e + 1440 : e) - s, overnight };
+  }
+
+  // ---- Xem trước khi nhập ----
+  function readForm() {
+    const wage = parseWage(wageEl.value);
+    if (!dateEl.value || !startEl.value || !endEl.value || !wage) {
+      return { ok: false, msg: 'Nhập đủ ngày, giờ bắt đầu, giờ kết thúc và lương theo giờ.' };
+    }
+    const r = calc(startEl.value, endEl.value);
+    if (!r) return { ok: false, error: true, msg: 'Giờ bắt đầu và giờ kết thúc đang trùng nhau.' };
+    return { ok: true, wage, ...r, pay: r.minutes / 60 * wage };
+  }
+  function updatePreview() {
+    const f = readForm();
+    addBtn.disabled = !f.ok;
+    preview.classList.toggle('error', !!f.error);
+    if (!f.ok) { preview.textContent = f.msg; return; }
+    preview.textContent = fmtDuration(f.minutes) + ' × ' + fmtWon(f.wage) + ' = ' + fmtWon(f.pay) +
+      (f.overnight ? ' (qua đêm, kết thúc ngày ' + nextDay(dateEl.value) + ')' : '');
+  }
+
+  // Định dạng ô lương có dấu phân cách hàng nghìn
+  wageEl.addEventListener('input', () => {
+    const n = parseWage(wageEl.value);
+    wageEl.value = n ? n.toLocaleString('ko-KR') : '';
+    state.wage = wageEl.value; save();
+    updatePreview();
+  });
+  [dateEl, startEl, endEl].forEach((el) => {
+    el.addEventListener('input', updatePreview);
+    el.addEventListener('change', updatePreview);
+  });
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const f = readForm();
+    if (!f.ok) return;
+    state.shifts.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date: dateEl.value, start: startEl.value, end: endEl.value, wage: f.wage
+    });
+    save();
+    startEl.value = ''; endEl.value = '';
+    updatePreview();
+    render();
+  });
+
+  $('clear').addEventListener('click', () => {
+    if (!confirm('Xóa tất cả các ca đã lưu?')) return;
+    state.shifts = []; save(); render();
+  });
+
+  // ---- Hiển thị danh sách và tổng ----
+  function render() {
+    const list = $('list');
+    list.innerHTML = '';
+    let totalMin = 0, totalPay = 0;
+    const sorted = [...state.shifts].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    sorted.forEach((s) => {
+      const r = calc(s.start, s.end);
+      if (!r) return;
+      const pay = r.minutes / 60 * s.wage;
+      totalMin += r.minutes; totalPay += pay;
+
+      const li = document.createElement('li');
+      li.innerHTML =
+        '<div class="info"><div class="d"></div><div class="t"></div></div>' +
+        '<div class="pay"><div class="p"></div><div class="t" style="font-weight:400;font-size:.85rem;color:var(--muted)"></div></div>' +
+        '<button class="del" type="button" aria-label="Xóa ca này">×</button>';
+      li.querySelector('.d').textContent = fmtDate(s.date);
+      if (r.overnight) {
+        const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Qua đêm';
+        li.querySelector('.d').appendChild(b);
+      }
+      li.querySelector('.info .t').textContent = s.start + ' → ' + s.end + (r.overnight ? ' (+1 ngày)' : '') + ' · ' + fmtDuration(r.minutes);
+      li.querySelector('.p').textContent = fmtWon(pay);
+      li.querySelector('.pay .t').textContent = fmtWon(s.wage) + '/giờ';
+      li.querySelector('.del').addEventListener('click', () => {
+        state.shifts = state.shifts.filter((x) => x.id !== s.id); save(); render();
+      });
+      list.appendChild(li);
+    });
+
+    $('totalHours').textContent = fmtDuration(totalMin);
+    $('totalHoursDec').textContent = '= ' + fmtDecimal(totalMin);
+    $('totalPay').textContent = fmtWon(totalPay);
+    $('shiftCount').textContent = state.shifts.length + ' ca';
+    $('empty').hidden = state.shifts.length > 0;
+    $('clear').hidden = state.shifts.length === 0;
+  }
+
+  // ---- Khởi tạo ----
+  const today = new Date();
+  dateEl.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  wageEl.value = state.wage || '';
+  updatePreview();
+  render();
+})();
+</script>
+</body>
+</html>
